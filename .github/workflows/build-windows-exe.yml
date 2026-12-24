@@ -37,7 +37,9 @@ jobs:
           npm run build:server
 
       - name: Package Windows Portable EXE
-        run: npx electron-builder --win portable --publish never --config.win.signAndEditExecutable=false
+        run: |
+          npx electron-builder --win portable --publish never --config.directories.output=release --config.win.signAndEditExecutable=false
+          Get-ChildItem -Path release -Filter *.exe
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
@@ -45,7 +47,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Not-Done-Weekly-Report-Analyzer-Windows-EXE
-          path: release/*.exe
+          path: |
+            release/*.exe
+            dist/*.exe
           if-no-files-found: error
 
       - name: Attach EXE to GitHub Release (on tag push)

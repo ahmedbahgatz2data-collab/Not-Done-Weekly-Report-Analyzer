@@ -19,11 +19,18 @@
     "appId": "com.analyzer.notdoneweekly",
     "productName": "Not Done Weekly Report Analyzer",
     "asar": false,
+    "compression": "normal",
+    "directories": {
+      "output": "release"
+    },
     "files": [
       "dist/**/*",
       "dist-server/**/*",
       "electron/**/*",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/*.md"
     ],
     "win": {
       "target": "portable",
