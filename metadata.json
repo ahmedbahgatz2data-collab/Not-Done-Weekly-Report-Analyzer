@@ -1,0 +1,6 @@
+{
+  "name": "Not Done Weekly Report Analyzer",
+  "description": "High-speed weekly report merger, Book6 rule engine, operational split exporter, and pivot analytics workbench.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
