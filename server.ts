@@ -33,8 +33,8 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const JOBS_ROOT = path.join(os.tmpdir(), 'book6_analyzer_jobs');
-const UPLOADS_ROOT = path.join(os.tmpdir(), 'book6_analyzer_uploads');
+const JOBS_ROOT = path.join(os.tmpdir(), 'not_done_analyzer_jobs');
+const UPLOADS_ROOT = path.join(os.tmpdir(), 'not_done_analyzer_uploads');
 fs.mkdirSync(JOBS_ROOT, { recursive: true });
 fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
 
@@ -586,7 +586,7 @@ async function startServer() {
           toolMappingMode: req.body?.toolMode === 'overwrite' ? 'overwrite' : 'fill_blanks',
           sourcingPath: demo.sourcingPath,
           sourcingMode: req.body?.sourcingMode === 'fill_blanks' ? 'fill_blanks' : 'replace_all',
-          outputBaseName: 'Demo_Book6_Merged',
+          outputBaseName: 'Demo_Weekly_Report_Merged',
           extraSpecs: [],
           rangeFrom: String(req.body?.rangeFrom || ''),
           rangeTo: String(req.body?.rangeTo || ''),

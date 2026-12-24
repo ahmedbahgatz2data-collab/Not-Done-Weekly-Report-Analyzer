@@ -8,5 +8,5 @@ Running the Electron desktop version eliminates network file uploads completely 
    **No manual Node.js setup required:** if Node.js is not installed on your PC (or not in `PATH`), the launcher automatically downloads a portable copy of Node.js 22 LTS into `.node\` without needing administrator rights.
 2. **Option A — Run directly:** Double-click `Run-Desktop.bat`.
    It installs Electron once, builds the bundled backend, and opens the desktop window.
-3. **Option B — Build a standalone `.exe`:** Double-click `Build-Desktop-EXE.bat`.
-   It packages a single portable Windows `.exe` inside the `release\` folder that you can copy to any Windows PC without Node.js installed.
+3. **Option B — Build standalone Windows packages:** Double-click `Build-Desktop-EXE.bat`.
+   It creates both a non-admin Installer (`.exe`) and a Fast ZIP (`.zip` — extract once and open in ~1s) inside the `release\` folder.

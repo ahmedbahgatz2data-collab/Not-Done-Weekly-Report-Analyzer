@@ -611,8 +611,8 @@ function generateDemoWorkbooks(targetDir) {
 // server.ts
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path2.dirname(__filename);
-var JOBS_ROOT = path2.join(os.tmpdir(), "book6_analyzer_jobs");
-var UPLOADS_ROOT = path2.join(os.tmpdir(), "book6_analyzer_uploads");
+var JOBS_ROOT = path2.join(os.tmpdir(), "not_done_analyzer_jobs");
+var UPLOADS_ROOT = path2.join(os.tmpdir(), "not_done_analyzer_uploads");
 fs2.mkdirSync(JOBS_ROOT, { recursive: true });
 fs2.mkdirSync(UPLOADS_ROOT, { recursive: true });
 var uploadSessions = /* @__PURE__ */ new Map();
@@ -1011,14 +1011,14 @@ async function startServer() {
       "server.ts",
       "Run-Desktop.bat",
       "Build-Desktop-EXE.bat",
-      ".env.example"
+      ".env.example",
+      ".npmrc"
     ];
     for (const f of includeFiles) {
       const full = path2.join(appRoot, f);
       if (fs2.existsSync(full)) archive.file(full, { name: f });
     }
-    archive.append("legacy-peer-deps=true\n", { name: ".npmrc" });
-    for (const dirName of ["src", "server", "electron", "scripts", "dist", "dist-server"]) {
+    for (const dirName of ["src", "server", "electron", "scripts", "dist", "dist-server", ".github"]) {
       const fullDir = path2.join(appRoot, dirName);
       if (fs2.existsSync(fullDir)) archive.directory(fullDir, dirName);
     }
@@ -1039,7 +1039,7 @@ async function startServer() {
           toolMappingMode: req.body?.toolMode === "overwrite" ? "overwrite" : "fill_blanks",
           sourcingPath: demo.sourcingPath,
           sourcingMode: req.body?.sourcingMode === "fill_blanks" ? "fill_blanks" : "replace_all",
-          outputBaseName: "Demo_Book6_Merged",
+          outputBaseName: "Demo_Weekly_Report_Merged",
           extraSpecs: [],
           rangeFrom: String(req.body?.rangeFrom || ""),
           rangeTo: String(req.body?.rangeTo || ""),

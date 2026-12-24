@@ -9,7 +9,7 @@
     "build": "vite build",
     "build:server": "node scripts/build-desktop.mjs",
     "desktop:dev": "electron .",
-    "desktop:pack": "npm run build && npm run build:server && electron-builder --win portable",
+    "desktop:pack": "npm run build && npm run build:server && electron-builder --win nsis zip",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-server server.js release",
@@ -30,11 +30,33 @@
       "package.json",
       "!**/*.map",
       "!**/*.d.ts",
-      "!**/*.md"
+      "!**/*.md",
+      "!node_modules/@google/**",
+      "!node_modules/exceljs/**",
+      "!node_modules/multer/**",
+      "!node_modules/lucide-react/**",
+      "!node_modules/react/**",
+      "!node_modules/react-dom/**",
+      "!node_modules/vite/**",
+      "!node_modules/@tailwindcss/**",
+      "!node_modules/@vitejs/**",
+      "!node_modules/dotenv/**",
+      "!node_modules/@types/**"
     ],
     "win": {
-      "target": "portable",
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Not Done Weekly Report Analyzer"
     }
   },
   "dependencies": {

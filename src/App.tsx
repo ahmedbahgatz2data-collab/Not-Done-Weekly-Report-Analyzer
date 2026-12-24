@@ -65,6 +65,7 @@ export default function App() {
   const [sourcingMode, setSourcingMode] = useState<SourcingMode>('replace_all');
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
+  const [reportDate, setReportDate] = useState<string>(() => getLocalIsoDate());
   const [exportSplits, setExportSplits] = useState(true);
   const [splitMode, setSplitMode] = useState<SplitMode>('separate_files');
 
@@ -379,12 +380,12 @@ export default function App() {
             sourcingPath: srcLocal || undefined,
             toolMode,
             sourcingMode,
-            outputBaseName: mergeOutName.trim() || 'Book6_Merged',
+            outputBaseName: mergeOutName.trim() || 'Weekly_Report_Merged',
             rangeFrom: rangeFrom.trim(),
             rangeTo: rangeTo.trim(),
             exportSplits,
             splitMode,
-            clientDate: getLocalIsoDate(),
+            clientDate: reportDate || getLocalIsoDate(),
             customOutDir: customOutDir || undefined,
             extraMeta: extraList.map((item, idx) => ({
               priority: item.priority,
@@ -423,7 +424,7 @@ export default function App() {
       });
 
       const sessionId = await uploadFilesChunked(filesToUpload);
-      appendLogLine('All files uploaded. Starting Book6 merge worker...');
+      appendLogLine('All files uploaded. Starting merge worker...');
       const resp = await fetch('/api/jobs/merge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -431,12 +432,12 @@ export default function App() {
           sessionId,
           toolMode,
           sourcingMode,
-          outputBaseName: mergeOutName.trim() || 'Book6_Merged',
+          outputBaseName: mergeOutName.trim() || 'Weekly_Report_Merged',
           rangeFrom: rangeFrom.trim(),
           rangeTo: rangeTo.trim(),
           exportSplits,
           splitMode,
-          clientDate: getLocalIsoDate(),
+          clientDate: reportDate || getLocalIsoDate(),
           extraMeta,
         }),
       });
@@ -471,7 +472,7 @@ export default function App() {
           rangeTo: rangeTo.trim(),
           exportSplits,
           splitMode,
-          clientDate: getLocalIsoDate(),
+          clientDate: reportDate || getLocalIsoDate(),
         }),
       });
       const data = await resp.json();
@@ -628,14 +629,19 @@ export default function App() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Book6 Weekly Merge &amp; Rule Engine
+                  Not Done Weekly Report Analyzer
                 </h1>
                 <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-                  Compare Current Week against Last Week, enrich new PartIDs from Master, apply Tool Mapping &amp; Sourcing Status rules, and export styled Book6 + operational split workbooks.
+                  Compare Current Week against Last Week, enrich new PartIDs from Master, apply Tool Mapping &amp; Sourcing Status rules, and export styled weekly report + operational split workbooks.
                 </p>
               </div>
-              <div className="text-xs text-slate-500 font-mono">
-                80-Column Book6 Schema · Streaming XLSX · Zero-Timezone Date Math
+              <div className="text-left sm:text-right space-y-0.5">
+                <div className="text-xs font-semibold text-teal-800">
+                  By Eng. Ahmed Eldokmery
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  80-Column Schema · Streaming XLSX · Zero-Timezone Date Math
+                </div>
               </div>
             </div>
 
@@ -660,7 +666,7 @@ export default function App() {
                   <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />
                   <div>
                     <div className="text-sm font-semibold text-slate-900">
-                      {metrics.mode === 'merge' ? 'Book6 Merge Completed' : 'New Rows Export Completed'}
+                      {metrics.mode === 'merge' ? 'Weekly Merge Completed' : 'New Rows Export Completed'}
                     </div>
                     <div className="text-xs text-slate-600 font-mono tabular-nums">
                       {metrics.totalRows.toLocaleString()} rows · {metrics.backCount.toLocaleString()} Back · {metrics.newCount.toLocaleString()} New · {metrics.elapsedSeconds.toFixed(2)}s
@@ -780,7 +786,7 @@ export default function App() {
                       type="text"
                       value={mergeOutName}
                       onChange={(e) => setMergeOutName(e.target.value)}
-                      placeholder="Book6_Merged"
+                      placeholder="Weekly_Report_Merged"
                       disabled={isRunning}
                       className="mt-1.5 w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
                     />
@@ -879,7 +885,36 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="sm:col-span-2 flex flex-wrap items-center gap-4 pt-1">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-medium text-slate-600" htmlFor="report-date-override">
+                        Report Date (Today Override)
+                      </label>
+                      {reportDate !== getLocalIsoDate() && (
+                        <button
+                          type="button"
+                          onClick={() => setReportDate(getLocalIsoDate())}
+                          disabled={isRunning}
+                          className="text-xs font-medium text-teal-700 hover:text-teal-900 disabled:opacity-50"
+                        >
+                          Reset to Today
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id="report-date-override"
+                      type="date"
+                      value={reportDate}
+                      onChange={(e) => setReportDate(e.target.value)}
+                      disabled={isRunning}
+                      className="mt-1.5 w-full rounded-md border border-slate-200 px-3 py-2 text-sm font-mono text-slate-900 focus:border-teal-600 focus:outline-none"
+                    />
+                    <p className="mt-1 text-xs text-slate-500">
+                      Evaluates Done (&le;14d), Side (&lt;DDMM&gt;), summaries &amp; split filenames.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col justify-start gap-2.5 sm:pt-6">
                     <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer">
                       <input
                         type="checkbox"
@@ -888,7 +923,7 @@ export default function App() {
                         disabled={isRunning}
                         className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                       />
-                      <span>Export Operational Split Reports (DS&amp;PL, Need Run, CS_Run)</span>
+                      <span>Export Operational Split Reports</span>
                     </label>
 
                     {exportSplits && (
@@ -897,9 +932,9 @@ export default function App() {
                         onChange={(e) => setSplitMode(e.target.value as SplitMode)}
                         disabled={isRunning}
                         aria-label="Split Export Mode"
-                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
+                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
                       >
-                        <option value="separate_files">Separate .xlsx files + Manifest</option>
+                        <option value="separate_files">Separate .xlsx files + Manifest (DS&amp;PL, Need Run, CS_Run)</option>
                         <option value="sheets_in_workbook">3 Sheets in Companion Workbook</option>
                       </select>
                     )}
@@ -991,7 +1026,7 @@ export default function App() {
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">Extra Lookup Files</h1>
               <p className="mt-1 text-sm text-slate-600">
-                Apply additional workbooks in priority order by matching a shared key column (such as PartID). Matching columns in Book6 are filled or overwritten across all matching rows.
+                Apply additional workbooks in priority order by matching a shared key column (such as PartID). Matching columns in the report are filled or overwritten across all matching rows.
               </p>
             </div>
 
@@ -1137,7 +1172,7 @@ export default function App() {
           {isDesktop ? (
             <>
               <span className="font-mono">
-                Desktop Direct-Disk Mode{customOutDir ? ` · Save Folder: ${customOutDir}` : ''}
+                By Eng. Ahmed Eldokmery · Desktop Direct-Disk Mode{customOutDir ? ` · Save Folder: ${customOutDir}` : ''}
               </span>
               <button
                 type="button"
@@ -1153,7 +1188,9 @@ export default function App() {
             </>
           ) : (
             <>
-              <span>For zero-upload local speed on Windows, run the standalone Electron desktop version.</span>
+              <span>
+                <span className="font-semibold text-slate-700">By Eng. Ahmed Eldokmery</span> · For zero-upload local speed on Windows, run the standalone desktop version.
+              </span>
               <a
                 href="/api/desktop/kit.zip"
                 className="inline-flex items-center gap-1.5 font-semibold text-teal-800 hover:text-teal-950"

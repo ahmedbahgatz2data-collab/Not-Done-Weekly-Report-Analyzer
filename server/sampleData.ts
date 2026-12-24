@@ -33,7 +33,7 @@ export function generateDemoWorkbooks(targetDir: string) {
   const totalCurr = 2400; // 1400 overlap (Back) + 1000 New
   const overlapStart = 401;
 
-  // 1. Last Week (80 columns matching Book6 template)
+  // 1. Last Week (80 columns matching weekly report template)
   const prevAoA: unknown[][] = [BOOK6_TEMPLATE_HEADERS];
   for (let i = 1; i <= totalPrev; i++) {
     const pid = 100000 + i;

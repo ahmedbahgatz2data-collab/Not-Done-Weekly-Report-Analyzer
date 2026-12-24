@@ -2018,7 +2018,7 @@ export async function runPipeline(
   );
 
   // 10. Write main XLSX
-  const safeBase = config.outputBaseName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'Book6_Merged';
+  const safeBase = config.outputBaseName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'Weekly_Report_Merged';
   const mainFileName = safeBase.toLowerCase().endsWith('.xlsx') ? safeBase : `${safeBase}.xlsx`;
   const mainOutPath = path.join(outDir, mainFileName);
   const baseNoExt = mainFileName.replace(/\.xlsx$/i, '');
@@ -2040,7 +2040,7 @@ export async function runPipeline(
   const artifacts: GeneratedArtifact[] = [
     {
       id: 'main',
-      label: 'Merged Book6 Workbook (Sheet1 + Summary + Monthly_Summary)',
+      label: 'Merged Weekly Report (Sheet1 + Summary + Monthly_Summary)',
       fileName: mainFileName,
       filePath: mainOutPath,
       sizeBytes: fs.statSync(mainOutPath).size,

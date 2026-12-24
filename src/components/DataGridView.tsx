@@ -54,7 +54,7 @@ export const DataGridView: React.FC<DataGridViewProps> = ({ jobId, metrics, onGo
       <div className="rounded-lg border border-slate-200 bg-white px-6 py-16 text-center">
         <h2 className="text-lg font-semibold text-slate-900">Data Grid Explorer Unavailable</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-          Execute a pipeline run first to inspect merged Book6 rows, applied Status rules, Side assignments, and Tool mappings.
+          Execute a pipeline run first to inspect merged report rows, applied Status rules, Side assignments, and Tool mappings.
         </p>
         <button
           type="button"
@@ -72,7 +72,7 @@ export const DataGridView: React.FC<DataGridViewProps> = ({ jobId, metrics, onGo
     <div className="rounded-lg border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Merged Book6 Row Explorer</h2>
+          <h2 className="text-base font-semibold text-slate-900">Merged Row Explorer</h2>
           <p className="mt-0.5 text-xs text-slate-500 font-mono tabular-nums">
             Showing {rows.length.toLocaleString()} of {totalMatched.toLocaleString()} matching rows
           </p>

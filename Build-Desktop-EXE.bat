@@ -37,15 +37,15 @@ if "%PREBUILT%"=="0" (
   call node scripts\build-desktop.mjs
   if errorlevel 1 goto :fail
 ) else (
-  echo Using prebuilt UI & server bundle.
+  echo Using prebuilt UI and server bundle.
 )
 
-echo Packaging Windows Portable EXE in release\ ...
-call npx.cmd electron-builder --win portable --config.win.signAndEditExecutable=false
+echo Packaging Windows NSIS Installer and Fast ZIP in release\ ...
+call npx.cmd electron-builder --win nsis zip --config.directories.output=release --config.win.signAndEditExecutable=false
 if errorlevel 1 goto :fail
 
 echo.
-echo Done! Check the "release" folder for the .exe file.
+echo Done! Check the "release" folder for the Installer (.exe) and Fast ZIP (.zip).
 pause
 goto :eof
 

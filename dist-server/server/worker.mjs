@@ -2826,7 +2826,7 @@ async function runPipeline(config, outDir, logCb = () => {
   logCb(
     `Monthly_Summary (NotDone|Site=${mMatched.toLocaleString()}, NoDate=${mNoDate.toLocaleString()}, Range='${rangeLabel}') -> Total=${mGt.total.toLocaleString()} | Back(LC=${mGt.backlogLc.toLocaleString()}, SRC=${mGt.backlogSrc.toLocaleString()}) | New(LC=${mGt.newAddLc.toLocaleString()}, SRC=${mGt.newAddSrc.toLocaleString()})`
   );
-  const safeBase = config.outputBaseName.replace(/[^a-zA-Z0-9._-]/g, "_") || "Book6_Merged";
+  const safeBase = config.outputBaseName.replace(/[^a-zA-Z0-9._-]/g, "_") || "Weekly_Report_Merged";
   const mainFileName = safeBase.toLowerCase().endsWith(".xlsx") ? safeBase : `${safeBase}.xlsx`;
   const mainOutPath = path.join(outDir, mainFileName);
   const baseNoExt = mainFileName.replace(/\.xlsx$/i, "");
@@ -2846,7 +2846,7 @@ async function runPipeline(config, outDir, logCb = () => {
   const artifacts = [
     {
       id: "main",
-      label: "Merged Book6 Workbook (Sheet1 + Summary + Monthly_Summary)",
+      label: "Merged Weekly Report (Sheet1 + Summary + Monthly_Summary)",
       fileName: mainFileName,
       filePath: mainOutPath,
       sizeBytes: fs2.statSync(mainOutPath).size,
