@@ -729,9 +729,14 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const envDist = process.env.APP_DIST_DIR ? path.resolve(process.env.APP_DIST_DIR) : '';
     const localDist = path.resolve(__dirname, 'dist');
     const parentDist = path.resolve(__dirname, '..', 'dist');
-    const distDir = fs.existsSync(localDist) ? localDist : parentDist;
+    const distDir = envDist && fs.existsSync(envDist)
+      ? envDist
+      : fs.existsSync(localDist)
+        ? localDist
+        : parentDist;
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

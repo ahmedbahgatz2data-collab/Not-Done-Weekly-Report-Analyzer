@@ -24,11 +24,25 @@ import type {
   SplitMode,
 } from './types';
 
+interface DesktopUpdateState {
+  status: 'idle' | 'checking' | 'up_to_date' | 'ready' | 'major_update' | 'disabled' | 'error';
+  version?: string;
+  commit?: string;
+  buildTime?: string;
+  releasesUrl?: string;
+  message?: string;
+}
+
 interface ElectronAPI {
   isDesktop: boolean;
   getFilePath: (file: File) => string;
   openPath: (targetPath: string) => Promise<boolean>;
   pickOutputDir: () => Promise<string | null>;
+  openExternal?: (url: string) => Promise<boolean>;
+  checkForUpdates?: () => Promise<DesktopUpdateState>;
+  getUpdateStatus?: () => Promise<DesktopUpdateState>;
+  applyUpdate?: () => Promise<boolean>;
+  onUpdateStatus?: (cb: (state: DesktopUpdateState) => void) => () => void;
 }
 
 declare global {
@@ -84,6 +98,8 @@ export default function App() {
   const [metrics, setMetrics] = useState<PipelineMetrics | null>(null);
   const [desktopOutDir, setDesktopOutDir] = useState<string | null>(null);
   const [customOutDir, setCustomOutDir] = useState<string>('');
+  const [updateState, setUpdateState] = useState<DesktopUpdateState>({ status: 'idle' });
+  const [updateFeedback, setUpdateFeedback] = useState<string | null>(null);
 
   const isDesktop = Boolean(window.electronAPI?.isDesktop);
   const desktopToken =
@@ -102,6 +118,28 @@ export default function App() {
       eventSourceRef.current?.close();
     };
   }, []);
+
+  useEffect(() => {
+    if (!isDesktop || !window.electronAPI) return;
+    window.electronAPI.getUpdateStatus?.().then((state) => {
+      if (state && state.status !== 'idle') setUpdateState(state);
+    }).catch(() => {});
+    const unsubscribe = window.electronAPI.onUpdateStatus?.((state) => {
+      setUpdateState(state);
+      if (state.status === 'up_to_date') {
+        setUpdateFeedback('Already up to date');
+      } else if (state.status === 'checking') {
+        setUpdateFeedback('Checking...');
+      } else if (state.status === 'error') {
+        setUpdateFeedback(state.message || 'Update check failed');
+      } else {
+        setUpdateFeedback(null);
+      }
+    });
+    return () => {
+      unsubscribe?.();
+    };
+  }, [isDesktop]);
 
   const handleCurrFileChange = (file: File | null) => {
     setCurrFile(file);
@@ -623,6 +661,43 @@ export default function App() {
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
+        {isDesktop && updateState.status === 'ready' && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50/80 px-4 py-3 text-sm text-slate-900">
+            <div className="flex items-center gap-2.5">
+              <Download className="h-4 w-4 text-teal-700 shrink-0" />
+              <span>
+                <span className="font-semibold">Update downloaded.</span> Restart to apply the latest changes{updateState.commit ? ` (${updateState.commit.slice(0, 7)})` : ''}.
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => window.electronAPI?.applyUpdate?.()}
+              className="rounded-md bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              {isRunning ? 'Finish running job first' : 'Restart & Apply Update'}
+            </button>
+          </div>
+        )}
+
+        {isDesktop && updateState.status === 'major_update' && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-slate-900">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 text-amber-700 shrink-0" />
+              <span>{updateState.message || 'A new Desktop installer is available for this update.'}</span>
+            </div>
+            {updateState.releasesUrl && (
+              <button
+                type="button"
+                onClick={() => window.electronAPI?.openExternal?.(updateState.releasesUrl!)}
+                className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                Open Downloads
+              </button>
+            )}
+          </div>
+        )}
+
         {activeTab === 'pipeline' && (
           <div className="space-y-8">
             {/* Page Intro */}
@@ -1174,17 +1249,33 @@ export default function App() {
               <span className="font-mono">
                 By Eng. Ahmed Eldokmery · Desktop Direct-Disk Mode{customOutDir ? ` · Save Folder: ${customOutDir}` : ''}
               </span>
-              <button
-                type="button"
-                onClick={async () => {
-                  const chosen = await window.electronAPI?.pickOutputDir();
-                  if (chosen) setCustomOutDir(chosen);
-                }}
-                className="inline-flex items-center gap-1.5 font-medium text-teal-800 hover:text-teal-950"
-              >
-                <FolderOpen className="h-3.5 w-3.5" />
-                <span>{customOutDir ? 'Change Output Folder' : 'Choose Output Folder (Optional)'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-4">
+                {updateFeedback && (
+                  <span className="text-slate-600">{updateFeedback}</span>
+                )}
+                <button
+                  type="button"
+                  disabled={updateState.status === 'checking'}
+                  onClick={() => {
+                    setUpdateFeedback('Checking...');
+                    window.electronAPI?.checkForUpdates?.();
+                  }}
+                  className="font-medium text-slate-700 hover:text-teal-800 disabled:opacity-50"
+                >
+                  Check for Updates
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const chosen = await window.electronAPI?.pickOutputDir();
+                    if (chosen) setCustomOutDir(chosen);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-medium text-teal-800 hover:text-teal-950"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span>{customOutDir ? 'Change Output Folder' : 'Choose Output Folder (Optional)'}</span>
+                </button>
+              </div>
             </>
           ) : (
             <>

@@ -1163,9 +1163,10 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const envDist = process.env.APP_DIST_DIR ? path2.resolve(process.env.APP_DIST_DIR) : "";
     const localDist = path2.resolve(__dirname, "dist");
     const parentDist = path2.resolve(__dirname, "..", "dist");
-    const distDir = fs2.existsSync(localDist) ? localDist : parentDist;
+    const distDir = envDist && fs2.existsSync(envDist) ? envDist : fs2.existsSync(localDist) ? localDist : parentDist;
     app.use(express.static(distDir));
     app.get("*", (_req, res) => {
       res.sendFile(path2.join(distDir, "index.html"));

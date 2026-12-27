@@ -1,17 +1,26 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const net = require('net');
+const netMod = require('net');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const {
+  resolveStartupBundle,
+  markBundleBadAndClear,
+  checkAndDownloadUpdate,
+  getUpdateConfig,
+} = require('./updater.cjs');
 
 let mainWindow = null;
 let serverProc = null;
+let activeBundle = null;
+let latestUpdateState = { status: 'idle' };
+let updateCheckInFlight = false;
 const desktopToken = crypto.randomBytes(24).toString('hex');
 
 function findFreePort() {
   return new Promise((resolve, reject) => {
-    const srv = net.createServer();
+    const srv = netMod.createServer();
     srv.unref();
     srv.on('error', reject);
     srv.listen(0, '127.0.0.1', () => {
@@ -43,11 +52,26 @@ function resolveAppRoot() {
   return path.resolve(__dirname, '..');
 }
 
-async function startBackend(port) {
-  const appRoot = resolveAppRoot();
-  const bundledServer = path.join(appRoot, 'dist-server', 'server.mjs');
-  const hasDistHtml = fs.existsSync(path.join(appRoot, 'dist', 'index.html'));
+function killServerProc() {
+  if (serverProc && !serverProc.killed) {
+    try {
+      serverProc.kill();
+    } catch {
+      // ignore
+    }
+  }
+  serverProc = null;
+}
 
+function broadcastUpdateStatus(state) {
+  latestUpdateState = state;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('desktop:update-status', state);
+  }
+}
+
+async function spawnAndWait(port, bundle, appRoot) {
+  const hasDistHtml = fs.existsSync(path.join(bundle.distDir, 'index.html'));
   const env = {
     ...process.env,
     PORT: String(port),
@@ -55,12 +79,13 @@ async function startBackend(port) {
     NODE_ENV: hasDistHtml ? 'production' : 'development',
     DESKTOP_MODE: '1',
     DESKTOP_SECRET: desktopToken,
+    APP_DIST_DIR: bundle.distDir,
   };
 
-  if (fs.existsSync(bundledServer) && hasDistHtml) {
+  if (fs.existsSync(bundle.serverEntry) && hasDistHtml) {
     // Run inside Electron's built-in Node runtime (no external Node required)
-    serverProc = spawn(process.execPath, [bundledServer], {
-      cwd: appRoot,
+    serverProc = spawn(process.execPath, [bundle.serverEntry], {
+      cwd: bundle.bundleDir,
       env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -89,6 +114,66 @@ async function startBackend(port) {
   await waitForServer(port);
 }
 
+async function startBackend(port) {
+  const appRoot = resolveAppRoot();
+  const userDataDir = app.getPath('userData');
+  const chosen = resolveStartupBundle({ appRoot, userDataDir });
+  activeBundle = chosen;
+
+  try {
+    await spawnAndWait(port, chosen, appRoot);
+  } catch (err) {
+    if (chosen.mode === 'updated') {
+      process.stderr.write(`[updater] Updated bundle failed to boot, rolling back to built-in: ${err.message}\n`);
+      killServerProc();
+      markBundleBadAndClear({ userDataDir, meta: chosen.meta });
+      const fallback = {
+        mode: 'builtin',
+        bundleDir: appRoot,
+        distDir: path.join(appRoot, 'dist'),
+        serverEntry: path.join(appRoot, 'dist-server', 'server.mjs'),
+        meta: null,
+      };
+      activeBundle = fallback;
+      await spawnAndWait(port, fallback, appRoot);
+    } else {
+      throw err;
+    }
+  }
+}
+
+async function runUpdateCheck({ manual = false } = {}) {
+  if (updateCheckInFlight) return latestUpdateState;
+  updateCheckInFlight = true;
+  if (manual) broadcastUpdateStatus({ status: 'checking' });
+
+  try {
+    const appRoot = resolveAppRoot();
+    const userDataDir = app.getPath('userData');
+    // Use Electron net.fetch so corporate Windows proxies & CA certs work automatically
+    const fetchFn = net && typeof net.fetch === 'function' ? net.fetch.bind(net) : global.fetch;
+    const result = await checkAndDownloadUpdate({
+      appRoot,
+      userDataDir,
+      activeMeta: activeBundle ? activeBundle.meta : null,
+      fetchFn,
+    });
+    if (manual || result.status === 'ready' || result.status === 'major_update') {
+      broadcastUpdateStatus(result);
+    }
+    return result;
+  } catch (err) {
+    const state = {
+      status: 'error',
+      message: err instanceof Error ? err.message : String(err),
+    };
+    if (manual) broadcastUpdateStatus(state);
+    return state;
+  } finally {
+    updateCheckInFlight = false;
+  }
+}
+
 async function createWindow() {
   const port = await findFreePort();
   await startBackend(port);
@@ -114,6 +199,13 @@ async function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+
+  // Check silently for updates shortly after window opens without delaying startup
+  if (app.isPackaged || process.env.DESKTOP_AUTO_UPDATE === '1') {
+    setTimeout(() => {
+      runUpdateCheck({ manual: false }).catch(() => {});
+    }, 2000);
+  }
 }
 
 ipcMain.handle('desktop:open-path', async (_evt, targetPath) => {
@@ -139,6 +231,33 @@ ipcMain.handle('desktop:pick-dir', async () => {
   return res.filePaths[0];
 });
 
+ipcMain.handle('desktop:open-external', async (_evt, targetUrl) => {
+  if (!targetUrl || typeof targetUrl !== 'string') return false;
+  if (!/^https?:\/\//i.test(targetUrl)) return false;
+  await shell.openExternal(targetUrl);
+  return true;
+});
+
+ipcMain.handle('desktop:check-update', async () => {
+  return runUpdateCheck({ manual: true });
+});
+
+ipcMain.handle('desktop:get-update-status', async () => {
+  const appRoot = resolveAppRoot();
+  const cfg = getUpdateConfig(appRoot);
+  return {
+    ...latestUpdateState,
+    releasesUrl: latestUpdateState.releasesUrl || cfg.releasesUrl || '',
+  };
+});
+
+ipcMain.handle('desktop:apply-update', async () => {
+  killServerProc();
+  app.relaunch();
+  app.exit(0);
+  return true;
+});
+
 app.whenReady().then(async () => {
   try {
     await createWindow();
@@ -153,11 +272,5 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-  if (serverProc && !serverProc.killed) {
-    try {
-      serverProc.kill();
-    } catch {
-      // ignore
-    }
-  }
+  killServerProc();
 });

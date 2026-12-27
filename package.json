@@ -8,6 +8,7 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "build:server": "node scripts/build-desktop.mjs",
+    "build:update": "npm run build && npm run build:server && node scripts/pack-update-bundle.mjs",
     "desktop:dev": "electron .",
     "desktop:pack": "npm run build && npm run build:server && electron-builder --win nsis zip",
     "start": "node server.ts",
